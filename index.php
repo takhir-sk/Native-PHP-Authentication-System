@@ -245,7 +245,7 @@ unset($_SESSION['saved_username'], $_SESSION['saved_name'], $_SESSION['saved_ema
         document.addEventListener('DOMContentLoaded', function() {
             if (document.getElementById('captcha-container')) {
                 new window.smartCaptcha({
-                    sitekey: '<?= Config::YANDEX_SMARTCAPTCHA_CLIENT_KEY ?>',
+                    sitekey: '<?= Config::get('YANDEX_SMARTCAPTCHA_CLIENT_KEY') ?>',
                     container: 'captcha-container'
                 });
             }

@@ -208,7 +208,7 @@ class User {
         
         $url = 'https://smartcaptcha.yandexcloud.net/validate';
         $data = [
-            'secret' => Config::YANDEX_SMARTCAPTCHA_SERVER_KEY,
+            'secret' => Config::get('YANDEX_SMARTCAPTCHA_SERVER_KEY'),
             'token' => $token,
             'ip' => $_SERVER['REMOTE_ADDR']
         ];

@@ -1,13 +1,42 @@
 <?php
 session_start();
 
+// Загрузка .env файла
+$envFile = __DIR__ . '/.env';
+if (file_exists($envFile)) {
+    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        if (strpos(trim($line), '#') === 0 || strpos($line, '=') === false) continue;
+        list($key, $value) = explode('=', $line, 2);
+        $_ENV[trim($key)] = trim($value);
+    }
+}
+
+// Функция для получения значений из .env
+function env($key, $default = null) {
+    return $_ENV[$key] ?? $default;
+}
+
 class Config {
-    const DB_HOST = 'localhost';
-    const DB_NAME = 'test_auth';
-    const DB_USER = 'root';
-    const DB_PASS = '';
-    const YANDEX_SMARTCAPTCHA_CLIENT_KEY = 'ysc1_vT7...7fhebvqN4bBqldh...';
-    const YANDEX_SMARTCAPTCHA_SERVER_KEY = 'ysc2_vT7...7fhebvqN4byXXIM2...';
+    // Берем значения из .env или используем значения по умолчанию
+    const DB_HOST = null;
+    const DB_NAME = null;
+    const DB_USER = null;
+    const DB_PASS = null;
+    const YANDEX_SMARTCAPTCHA_CLIENT_KEY = null;
+    const YANDEX_SMARTCAPTCHA_SERVER_KEY = null;
+    
+    public static function get($constant) {
+        // Преобразуем DB_HOST в DB_HOST для поиска в .env
+        $envKey = $constant;
+        
+        // Если константа равна null, ищем значение в .env
+        if (constant("self::$constant") === null) {
+            return env($envKey);
+        }
+        
+        return constant("self::$constant");
+    }
 }
 
 class Database {
@@ -16,11 +45,11 @@ class Database {
     public static function getConnection() {
         if (self::$connection === null) {
             try {
-                // Сначала подключаемся без выбора базы данных
+                // Используем значения из .env через Config::get()
                 self::$connection = new PDO(
-                    "mysql:host=" . Config::DB_HOST . ";charset=utf8",
-                    Config::DB_USER,
-                    Config::DB_PASS
+                    "mysql:host=" . Config::get('DB_HOST') . ";charset=utf8",
+                    Config::get('DB_USER'),
+                    Config::get('DB_PASS')
                 );
                 self::$connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
                 
@@ -28,7 +57,7 @@ class Database {
                 self::createDatabase();
                 
                 // Теперь подключаемся к конкретной базе данных
-                self::$connection->exec("USE " . Config::DB_NAME);
+                self::$connection->exec("USE " . Config::get('DB_NAME'));
                 
                 // Создаем таблицу если она не существует
                 self::createTables();
@@ -42,7 +71,7 @@ class Database {
     
     private static function createDatabase() {
         try {
-            self::$connection->exec("CREATE DATABASE IF NOT EXISTS " . Config::DB_NAME);
+            self::$connection->exec("CREATE DATABASE IF NOT EXISTS " . Config::get('DB_NAME'));
         } catch (PDOException $e) {
             die("Database creation failed: " . $e->getMessage());
         }
@@ -69,6 +98,7 @@ class Database {
     }
 }
 
+
 function redirect($url) {
     header("Location: $url");
     exit();
@@ -84,7 +114,6 @@ function requireAuth() {
     }
 }
 
-// Функция для санитизации вывода
 function escape($data) {
     return htmlspecialchars($data, ENT_QUOTES, 'UTF-8');
 }
